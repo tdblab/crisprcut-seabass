@@ -1,0 +1,17 @@
+{
+  "species": "Lates calcarifer",
+  "common": "Asian sea bass",
+  "assembly": "TLL_Latcal_v3 (GCF_001640805.2)",
+  "annotation": "NCBI RefSeq GCF_001640805.2-RS_2023_02",
+  "genepath": "hash",
+  "offstep": true,
+  "offbits": 14,
+  "fly": false,
+  "idword": "LOC number or gene symbol",
+  "namerule": "are the NCBI RefSeq names, which for this genome are often LOC numbers, so try a gene symbol such as <code>sox2</code> or <code>myod1</code>, part of the protein description, or the LOC number itself",
+  "genome_mb": 676,
+  "examples": [],
+  "hint_bar": "Gene, LOC number, protein name, or sequence",
+  "hint_hero": "Try sox2, myod1, a LOC number, or paste a sequence",
+  "ot_search": "complete to 4 mismatches, NGG and NAG PAMs, both strands, whole assembly (676.0 Mb)"
+}
