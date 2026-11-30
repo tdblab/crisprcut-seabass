@@ -89,6 +89,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   t("no runtime errors with the hub down", errors.length === 0, errors[0] || "");
   window.close();
 
+  /* The hub lives at a fixed address. The project was renamed to CRISPRCut
+     while the repository kept its original CRISPRCut spelling, so a blanket
+     rename of the display name can silently rewrite this path and break the
+     switcher on every site. Pin it. */
+  const HUB_EXPECTED = "https://tirthadasbanerjee.com/CRISPRCut/";
+  const appjs = fs.readFileSync(path.join(SITE, "assets/app.js"), "utf8");
+  const hubLine = /const HUB = "([^"]+)"/.exec(appjs);
+  t("hub address points at the live hub",
+    !!hubLine && hubLine[1] === HUB_EXPECTED, hubLine ? hubLine[1] : "not found");
+
   console.log(`\n${pass}/${pass + fail} checks passed`);
   process.exit(fail ? 1 : 0);
 })();

@@ -257,6 +257,15 @@ const rcs = (x) => x.split("").reverse().map((c) => RCM0[c] || "N").join("");
     t("selection follows to guide 2 in the sequence", s2 &&
       (s2.textContent === gd1.sp || s2.textContent === rcs(gd1.sp)),
       s2 ? s2.textContent : "none");
+    // The highlight must be one piece. It used to break apart wherever an
+    // overlapping guide of another tier changed the colour, which also
+    // repeated the element id and left scrolling to find only the first bit.
+    const curs = seqEl.querySelectorAll("mark.cur");
+    t("the selected guide is highlighted as one unbroken piece",
+      curs.length === 1, `${curs.length} pieces`);
+    t("the highlight id is used once", 
+      seqEl.querySelectorAll("#selspan").length === 1,
+      `${seqEl.querySelectorAll("#selspan").length} elements with that id`);
   }
 
   // ---- filters ----------------------------------------------------------
@@ -273,7 +282,7 @@ const rcs = (x) => x.split("").reverse().map((c) => RCM0[c] || "N").join("");
   window.dispatchEvent(new window.Event("hashchange"));
   await sleep(300);
   const man = $("#main");
-  t("manual page renders", /How to use CrispCut/.test(man.textContent));
+  t("manual page renders", /How to use CRISPRCut/.test(man.textContent));
   t("manual has all sections", man.querySelectorAll("h2").length >= 13,
     `${man.querySelectorAll("h2").length} sections`);
   t("manual contents links all resolve",

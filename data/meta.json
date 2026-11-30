@@ -8,7 +8,14 @@
  "idword": "LOC number or gene symbol",
  "namerule": "are the NCBI RefSeq names, which for this genome are often LOC numbers, so try a gene symbol such as <code>sox2</code> or <code>myod1</code>, part of the protein description, or the LOC number itself",
  "genome_mb": 676,
- "examples": [],
+ "examples": [
+  "wnt1",
+  "th",
+  "sox2",
+  "pax6b",
+  "myod1",
+  "tp53"
+ ],
  "hint_bar": "Gene, LOC number, protein name, or sequence",
  "hint_hero": "Try sox2, myod1, a LOC number, or paste a sequence",
  "n_genes": 25237,

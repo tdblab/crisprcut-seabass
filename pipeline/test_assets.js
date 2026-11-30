@@ -1,6 +1,6 @@
 /* Every file index.html asks for must actually be in the folder, and the logo
    must carry its own width and height so a page with no stylesheet still
-   looks like a page. Run it against any CrispCut folder, hub or species. */
+   looks like a page. Run it against any CRISPRCut folder, hub or species. */
 const fs = require("fs");
 const path = require("path");
 

@@ -1,4 +1,4 @@
-/* CrispCut client application.
+/* CRISPRCut client application.
    Static site: one search index + one JSON file per gene. */
 (() => {
 "use strict";
@@ -154,7 +154,7 @@ function applyHints() {
    it answers, offers the other species in the header. It is deliberately
    quiet: run the site from a folder with no internet and the switcher simply
    does not appear, while everything else works as before. */
-const HUB = "https://tirthadasbanerjee.com/CrispCut/";
+const HUB = "https://tirthadasbanerjee.com/CRISPRCut/";
 
 function initSpecies() {
   const slot = $("#spswitch");
@@ -1037,6 +1037,9 @@ function renderCdsSeq(g, highlight, selIdx) {
       if (i === selIdx) sel[k] = 1;
     }
   });
+  // Across the selected guide the colour is its own tier throughout, so the
+  // highlight stays one unbroken piece however many other guides overlap it.
+  const selTier = selIdx != null && g.guides[selIdx] ? g.guides[selIdx].t : 0;
 
   // the pasted-sequence hit, if any
   let hitStart = -1, hitLen = 0;
@@ -1076,7 +1079,7 @@ function renderCdsSeq(g, highlight, selIdx) {
     let cur = -2, open = false;
     for (let i = from; i < to; i++) {
       const inHit = hitStart >= 0 && i >= hitStart && i < hitStart + hitLen;
-      const v = inHit ? 9 : (sel[i] ? 20 + paint[i] : paint[i]);
+      const v = inHit ? 9 : (sel[i] ? 20 + selTier : paint[i]);
       if (v !== cur) {
         if (open) { out.push("</mark>"); open = false; }
         if (v >= 20) { out.push(`<mark class="t${v - 20} cur" id="selspan">`); open = true; }
@@ -1149,7 +1152,7 @@ document.addEventListener("click", (e) => {
 /* ---------------------------------------------------------------- manual */
 function renderManual() {
   const sections = [
-    ["what", "What CrispCut is"],
+    ["what", "What CRISPRCut is"],
     ["find", "Finding your gene"],
     ["page", "The gene page"],
     ["map", "The picture at the top"],
@@ -1160,12 +1163,12 @@ function renderManual() {
     ["seq", "The sequence at the bottom"],
     ["get", "Filters and downloads"],
     ["pick", "How to pick a guide"],
-    ["cannot", "What CrispCut cannot tell you"],
+    ["cannot", "What CRISPRCut cannot tell you"],
     ["words", "Words you will see"],
   ];
   $("#main").innerHTML = `
   <article class="doc manual">
-    <h1>How to use CrispCut</h1>
+    <h1>How to use CRISPRCut</h1>
     <p class="lede2">Everything on this site in plain language. If you have never
       designed a CRISPR experiment before, start at the top. If you just want to
       know what one number means, jump to it.</p>
@@ -1173,14 +1176,14 @@ function renderManual() {
     <nav class="toc">${sections.map((x) =>
       `<button type="button" data-goto="m-${x[0]}">${esc(x[1])}</button>`).join("")}</nav>
 
-    <h2 id="m-what">What CrispCut is</h2>
+    <h2 id="m-what">What CRISPRCut is</h2>
     <p>To knock out a gene with CRISPR you need three things. A short piece of
       RNA, called a guide, that matches a 20 letter stretch of your gene and
       tells the Cas9 protein where to cut. Proof that those 20 letters do not
       also match somewhere else in the genome, because Cas9 would cut there too.
       And a pair of PCR primers so you can check afterwards whether the edit
       actually happened.</p>
-    <p>CrispCut has done all three for every protein-coding gene in
+    <p>CRISPRCut has done all three for every protein-coding gene in
       <i>${esc(spName())}</i>. You look up your gene and copy what you need.
       There is nothing to install and nothing to run.</p>
 
@@ -1194,7 +1197,7 @@ function renderManual() {
       example <code>LOC112048811</code>. Both the current and the older
       assembly numbering are recognised.</p>
     <p><b>A piece of sequence.</b> Paste at least 31 letters of coding sequence
-      and press Enter. CrispCut works out which gene it came from and where in
+      and press Enter. CRISPRCut works out which gene it came from and where in
       that gene it sits, then highlights it for you. This is the one to use when
       you have a fragment from sequencing, or you want to cut inside one
       particular domain. It searches coding sequence only, so a piece of an
@@ -1209,10 +1212,16 @@ function renderManual() {
       many coding exons it has, and how many different versions of the gene
       (isoforms) are annotated.</p>
     ${hasFly() ? `<p>The confidence label on the fly gene is worth a glance.
-      <b>High</b> means the two genes are each other's best match in both
-      directions, which is the strongest evidence of a true equivalent.
-      <b>Low</b> means the name comes from family resemblance rather than a
-      clean one-to-one match, so treat the name as a hint and not a fact.</p>`
+      <b>High</b> means the two are each other's best match in both directions
+      and the proteins line up well, which is the strongest evidence of a true
+      equivalent. <b>Medium</b> means one of those two held but not both.
+      <b>Low</b>, where you see it, means the name comes from family
+      resemblance rather than a clean one-to-one match.</p>
+    <p>Whatever the label, the fly name is a signpost for finding the gene,
+      not a statement that the two genes do the same job. Insects carry large
+      families of related genes, and within a family the closest fly gene can
+      be the wrong one. The ${esc(idWord())} is the identifier to trust, and
+      the one to quote in a paper.</p>`
       : ""}
 
     <h2 id="m-map">The picture at the top</h2>
@@ -1296,7 +1305,7 @@ function renderManual() {
       of zero deserves a look. <b>Lands in</b> tells you whether that site falls
       inside another gene's coding sequence, inside an intron, or in empty space
       between genes. A site inside another gene's coding sequence is the one to
-      take seriously, and CrispCut names the gene so you can judge whether
+      take seriously, and CRISPRCut names the gene so you can judge whether
       cutting it would ruin your experiment.</p>
     <h3>Right: primers for checking the edit</h3>
     <p>After injecting, you need to know whether anything actually changed.
@@ -1354,7 +1363,7 @@ function renderManual() {
       that, pick two clean guides from different parts of the list and check
       that one primer pair spans both cut sites.</p>
 
-    <h2 id="m-cannot">What CrispCut cannot tell you</h2>
+    <h2 id="m-cannot">What CRISPRCut cannot tell you</h2>
     <p>It cannot tell you how well a guide will cut. Everything here is about
       whether a guide is <i>specific</i>, meaning it hits your gene and nothing
       else. How efficiently a given guide works is a different question, and the

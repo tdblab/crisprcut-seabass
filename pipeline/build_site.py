@@ -11,6 +11,7 @@ import csv
 import json
 import os
 import sys
+import re
 from collections import defaultdict
 
 WORK, OUT = sys.argv[1], sys.argv[2]
@@ -22,11 +23,12 @@ SPECIES = json.load(open(sys.argv[5])) if len(sys.argv) > 5 else {}
 # gene symbols: zebrafish has names like "si:ch211-132g1.3" that Windows will
 # not accept, and 16,000 near-empty folders if split on their first letters.
 # "hash" mode numbers 256 folders and cleans up the file name.
-GENEPATH = SPECIES.get("genepath", "")
+# "" or "hash", or left out to let the build decide from the gene ids
+GENEPATH = SPECIES.get("genepath", None)
 # Each sequence-index entry packs a gene number and a position into 32 bits.
 # Past about 16,000 genes those no longer both fit, so the position is counted
 # in sampling steps instead of bases, which is all the index ever needs.
-SEQ_OFFSTEP = bool(SPECIES.get("offstep"))
+SEQ_OFFSTEP = SPECIES.get("offstep", None)
 
 TIERCODE = {"excellent": 3, "good": 2, "fair": 1, "poor": 0}
 COMP = bytes.maketrans(b"ACGTN", b"TGCAN")
@@ -68,7 +70,7 @@ SEQ_SHARDS = 256
 # How many of the 32 bits each index entry spends on the position. The rest
 # hold the gene number, so a genome with more genes gives the position fewer
 # bits and counts it in sampling steps instead of bases.
-SEQ_OFFBITS = int(SPECIES.get("offbits", 18))
+SEQ_OFFBITS = SPECIES.get("offbits", None)
 
 
 def fnv1a(s):
@@ -77,6 +79,45 @@ def fnv1a(s):
         h ^= ord(ch)
         h = (h * 0x01000193) & 0xFFFFFFFF
     return h
+
+
+def choose_layout(ids, max_cds):
+    """Pick the file layout and index packing this genome actually needs.
+
+    Two things vary between genomes and both used to be set by hand, which is
+    how a colon in a zebrafish gene name and an overflowing index entry both
+    slipped through. Now they are measured."""
+    global GENEPATH, SEQ_OFFSTEP, SEQ_OFFBITS
+    if GENEPATH is None:
+        # Splitting on the first six characters of a gene id only works when
+        # the ids happen to spread evenly. Drosophila ids all begin "Dmel_C",
+        # which puts every gene in one directory; zebrafish symbols spread into
+        # 16,000 near-empty ones, and some are not legal filenames at all.
+        # Hashing is right for every genome, so it is the default, and the
+        # older layout is used only where a species file asks for it by name.
+        GENEPATH = "hash"
+    # Each index entry is one 32-bit number holding a gene number and a
+    # position. The largest gene number is len(ids) - 1 and the largest
+    # position is max_cds - 1, so each needs exactly as many bits as that
+    # value, and no more.
+    need_gene = max(1, len(ids) - 1).bit_length()
+    bits_for = lambda v: max(1, v).bit_length()
+    if SEQ_OFFSTEP is None:
+        # Base positions read more plainly, so they are kept while they fit
+        # with a couple of bits to spare. Past that the position is counted in
+        # sampling steps, which is all the index ever looks up anyway.
+        SEQ_OFFSTEP = need_gene + bits_for(max_cds - 1) > 30
+    unit = SEQ_STEP if SEQ_OFFSTEP else 1
+    if SEQ_OFFBITS is None:
+        need_off = bits_for((max_cds - 1) // unit)
+        SEQ_OFFBITS = min(18, 32 - need_gene)
+        if SEQ_OFFBITS < need_off:
+            raise SystemExit(
+                "cannot fit %d genes and positions up to %d in 32 bits: "
+                "%d bits for the gene leaves %d for the position, %d needed"
+                % (len(ids), max_cds, need_gene, SEQ_OFFBITS, need_off))
+    print("  layout: genepath=%s offstep=%s offbits=%d (%d genes, longest CDS %d)"
+          % (GENEPATH or "legacy", SEQ_OFFSTEP, SEQ_OFFBITS, len(ids), max_cds))
 
 
 def gene_dir(gid):
@@ -93,8 +134,8 @@ def gene_file(gid):
     differ only in upper and lower case, still get separate files."""
     if GENEPATH != "hash":
         return gid
-    import re as _re
-    safe = _re.sub(r"[^A-Za-z0-9._-]", "_", gid)
+
+    safe = re.sub(r"[^A-Za-z0-9._-]", "_", gid)
     return "%s~%04x" % (safe, (fnv1a(gid) >> 16) & 0xFFFF)
 
 
@@ -168,6 +209,10 @@ def main():
     for line in open(os.path.join(WORK, "genes.jsonl")):
         g = json.loads(line)
         genes[g["gene_id"]] = g
+
+    # Settle the file layout and index packing before anything is written.
+    choose_layout(list(genes), max((g["cds_len"] for g in genes.values()),
+                                   default=1))
 
     # ---- primers ---------------------------------------------------------
     primers = {}
